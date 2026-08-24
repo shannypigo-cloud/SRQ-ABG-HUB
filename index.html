@@ -198,6 +198,7 @@
   }
   .delay-badge.delayed{background:var(--orange-soft);color:var(--orange-deep);}
   .delay-badge.cancelled{background:var(--red-soft);color:var(--red);}
+  .delay-badge.early{background:var(--green-soft);color:var(--green);}
   .delay-info{flex:1;min-width:0;}
   .delay-info .di-route{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .delay-info .di-flight{font-size:11px;color:var(--ink-faint);margin-top:1px;}
@@ -206,6 +207,7 @@
   .delay-times .new-time{display:block;font-weight:700;margin-top:1px;}
   .delay-times .new-time.is-delayed{color:var(--orange-deep);}
   .delay-times .new-time.is-cancelled{color:var(--red);text-decoration:none;}
+  .delay-times .new-time.is-early{color:var(--green);}
   .delay-empty{font-size:12.5px;color:var(--ink-faint);text-align:center;padding:16px 0 6px;}
 
   .delay-group{margin-top:4px;}
@@ -398,7 +400,7 @@
         <div class="ft-next" id="canNext">All clear</div>
       </div>
     </div>
-    <div class="delay-heading">Delays &amp; Cancellations</div>
+    <div class="delay-heading">Schedule Changes &amp; Cancellations</div>
     <div class="delay-list" id="delayList">
       <div class="delay-empty">Loading&hellip;</div>
     </div>
@@ -544,6 +546,15 @@ const FIDS = {
   arr: 'https://aerocloud-us-fids-widgets.s3.us-east-2.amazonaws.com/srq_arr.html',
   dep: 'https://aerocloud-us-fids-widgets.s3.us-east-2.amazonaws.com/srq_dep.html'
 };
+function parseTimeToMinutes(str){
+  if (!str) return null;
+  const m = str.match(/(\d{1,2}):(\d{2})\s*([AP]M)/i);
+  if (!m) return null;
+  let h = parseInt(m[1], 10) % 12;
+  const min = parseInt(m[2], 10);
+  if (/PM/i.test(m[3])) h += 12;
+  return h * 60 + min;
+}
 function parseFidsRows(html, direction){
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const rows = [...doc.querySelectorAll('tbody tr')].filter(r => !r.classList.contains('fillerRow'));
@@ -558,12 +569,27 @@ function parseFidsRows(html, direction){
     const remarksText = remarksEl ? remarksEl.textContent.trim() : (cells[5] ? cells[5].textContent.trim() : '');
     const remarksClass = remarksEl ? remarksEl.className : '';
     const cancelled = /cancel/i.test(remarksClass) || /cancel/i.test(remarksText);
-    let delayed = false, newTime = null;
+
+    let newTime = null, status = 'ontime';
     if (!cancelled) {
       const m = remarksText.match(/(?:Delayed Until|Expected At)\s*([\d:]+\s*[AP]M)/i);
-      if (m) { delayed = true; newTime = m[1].replace(/\s+/g, ' ').trim(); }
+      if (m) {
+        newTime = m[1].replace(/\s+/g, ' ').trim();
+        const schedMin = parseTimeToMinutes(time);
+        const newMin = parseTimeToMinutes(newTime);
+        if (schedMin !== null && newMin !== null) {
+          let delta = newMin - schedMin;
+          if (delta > 720) delta -= 1440;
+          if (delta < -720) delta += 1440;
+          if (delta > 0) status = 'delayed';
+          else if (delta < 0) status = 'early';
+          else status = 'ontime';
+        }
+      }
+    } else {
+      status = 'cancelled';
     }
-    return { direction, city, time, airlineCode, flightNum, remarksText, cancelled, delayed, newTime };
+    return { direction, city, time, airlineCode, flightNum, remarksText, cancelled, newTime, status };
   });
 }
 function nextTimeLabel(rows){
@@ -572,23 +598,28 @@ function nextTimeLabel(rows){
 }
 function renderDelayList(allRows){
   const list = document.getElementById('delayList');
-  const flagged = allRows.filter(r => r.cancelled || r.delayed);
+  const flagged = allRows.filter(r => r.status === 'cancelled' || r.status === 'delayed' || r.status === 'early');
   if (flagged.length === 0){
-    list.innerHTML = '<div class="delay-empty">No delays or cancellations reported right now.</div>';
+    list.innerHTML = '<div class="delay-empty">No delays, early arrivals, or cancellations reported right now.</div>';
     return;
   }
   const arrFlagged = flagged.filter(r => r.direction === 'arr');
   const depFlagged = flagged.filter(r => r.direction === 'dep');
 
+  const BADGE = {
+    delayed: { cls: 'delayed', label: 'Delayed' },
+    early: { cls: 'early', label: 'Early' },
+    cancelled: { cls: 'cancelled', label: 'Canceled' }
+  };
+
   function renderRow(r){
     const dirLabel = (r.direction === 'arr' ? 'From ' : 'To ') + r.city;
     const flightLabel = [r.airlineCode, r.flightNum].filter(Boolean).join(' ');
-    const badge = r.cancelled
-      ? '<span class="delay-badge cancelled">Canceled</span>'
-      : '<span class="delay-badge delayed">Delayed</span>';
-    const times = r.cancelled
+    const b = BADGE[r.status];
+    const badge = `<span class="delay-badge ${b.cls}">${b.label}</span>`;
+    const times = r.status === 'cancelled'
       ? `<span class="old-time">${r.time}</span><span class="new-time is-cancelled">Canceled</span>`
-      : `<span class="old-time">${r.time}</span><span class="new-time is-delayed">${r.newTime || '––'}</span>`;
+      : `<span class="old-time">${r.time}</span><span class="new-time is-${r.status}">${r.newTime || '––'}</span>`;
     return `<div class="delay-row">
       ${badge}
       <div class="delay-info">
@@ -602,7 +633,7 @@ function renderDelayList(allRows){
   function renderGroup(direction, label, iconSvg, rows){
     const body = rows.length
       ? rows.map(renderRow).join('')
-      : `<div class="delay-group-empty">No ${label.toLowerCase()} delays or cancellations.</div>`;
+      : `<div class="delay-group-empty">No ${label.toLowerCase()} changes or cancellations.</div>`;
     return `<div class="delay-group ${direction}">
       <div class="delay-group-heading">
         <span class="dg-icon">${iconSvg}</span>${label} (${rows.length})
