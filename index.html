@@ -592,9 +592,19 @@ function parseFidsRows(html, direction){
     return { direction, city, time, airlineCode, flightNum, remarksText, cancelled, newTime, status };
   });
 }
+const PAST_STATUS_RE = /landed|arrived|departed|left gate/i;
 function nextTimeLabel(rows){
-  const upcoming = rows.find(r => !r.cancelled && r.time);
-  return upcoming ? upcoming.time : '––';
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const candidates = rows
+    .filter(r => !r.cancelled && r.time && !PAST_STATUS_RE.test(r.remarksText))
+    .map(r => {
+      const effectiveMin = parseTimeToMinutes(r.newTime || r.time);
+      return { row: r, effectiveMin };
+    })
+    .filter(c => c.effectiveMin !== null && c.effectiveMin >= nowMin - 1);
+  if (!candidates.length) return 'None remaining';
+  candidates.sort((a, b) => a.effectiveMin - b.effectiveMin);
+  return candidates[0].row.time;
 }
 function renderDelayList(allRows){
   const list = document.getElementById('delayList');
