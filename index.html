@@ -318,6 +318,56 @@
   @media(min-width:560px){
     main,header .header-inner,.wrap,footer.site-footer,.tabbar-inner{max-width:560px;}
   }
+
+  /* ---------- MLS tools bottom sheet ---------- */
+  .tab-item.mls-tools{color:var(--orange-light);}
+  .tab-item.mls-tools[aria-expanded="true"]{color:#fff;}
+  .tab-item.mls-tools:focus-visible,.mls-sheet button:focus-visible,.mls-sheet a:focus-visible{
+    outline:2px solid var(--orange);outline-offset:3px;
+  }
+  body.mls-sheet-open{overflow:hidden;}
+  .mls-sheet{
+    position:fixed;top:auto;bottom:0;left:50%;right:auto;transform:translateX(-50%);
+    width:100%;max-width:560px;max-height:calc(100% - 16px);margin:0;
+    padding:0 20px calc(20px + env(safe-area-inset-bottom));
+    border:0;border-radius:24px 24px 0 0;background:var(--paper);color:var(--ink);
+    box-shadow:0 -12px 40px rgba(10,32,73,.22);overflow:auto;overscroll-behavior:contain;
+  }
+  .mls-sheet[open]{animation:mls-slide-in .22s ease-out;}
+  .mls-sheet::backdrop{background:rgba(10,32,73,.55);}
+  @keyframes mls-slide-in{
+    from{transform:translate(-50%,30px);opacity:0;}
+    to{transform:translate(-50%,0);opacity:1;}
+  }
+  .mls-handle{width:36px;height:4px;border-radius:4px;background:#CFD7E6;margin:10px auto 14px;}
+  .mls-sheet-head{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+  .mls-sheet-heading{flex:1;min-width:0;}
+  .mls-sheet-heading h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:0;color:var(--navy-deep);letter-spacing:-.02em;}
+  .mls-sheet-heading p{font-size:12.5px;color:var(--ink-soft);line-height:1.4;margin:4px 0 0;}
+  .mls-sheet-close{width:40px;height:40px;flex:none;border:0;border-radius:50%;background:var(--paper-sunk);display:grid;place-items:center;color:var(--navy);cursor:pointer;}
+  .mls-sheet-close svg{width:21px;height:21px;}
+  .mls-sheet-links{display:grid;gap:10px;}
+  .mls-sheet-link{
+    display:flex;align-items:center;gap:13px;text-decoration:none;color:var(--ink);
+    border:1px solid var(--line);border-radius:var(--radius);padding:15px 13px;
+    background:var(--paper);min-width:0;
+  }
+  .mls-sheet-link:active{background:var(--paper-sunk);}
+  @media (hover:hover){.mls-sheet-link:hover{border-color:#B3C5E5;background:#F8FAFF;}}
+  .mls-sheet-icon{
+    width:46px;height:46px;display:grid;place-items:center;border-radius:13px;
+    flex:none;color:var(--navy);background:var(--navy-soft);
+  }
+  .mls-sheet-icon svg{width:23px;height:23px;}
+  .mls-sheet-link.safety .mls-sheet-icon{color:#C62828;background:#FDE4E4;}
+  .mls-sheet-text{flex:1;min-width:0;}
+  .mls-sheet-text strong{display:block;font-family:'Space Grotesk',sans-serif;font-size:15px;line-height:1.3;color:var(--ink);}
+  .mls-sheet-text span{display:block;color:var(--ink-soft);font-size:12px;line-height:1.4;margin-top:3px;}
+  .mls-sheet-arrow{border-radius:50%;width:33px;height:33px;flex:none;display:grid;place-items:center;color:var(--orange-deep);background:var(--orange-soft);}
+  .mls-sheet-arrow svg{width:17px;height:17px;}
+  @media(max-width:360px){.mls-sheet{padding-inline:14px;}.mls-sheet-link{gap:10px;padding:13px 10px;}.mls-sheet-icon{width:42px;height:42px;}}
+  @media(prefers-reduced-motion:reduce){.mls-sheet[open]{animation:none;}}
+
 </style>
 </head>
 <body>
@@ -508,12 +558,67 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="5"/><path d="M12 2v3M4.2 6.2l1.8 1.8M19.8 6.2 18 8M2 15h2M20 15h2"/></svg>
       Morning
     </a>
-    <a class="tab-item" href="https://mls-forward.com/safety/violation.html" target="_blank" rel="noopener noreferrer">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11-4.5-1.7-8-6-8-11V5l8-3z"/><path d="M12 8v5M12 16h.01"/></svg>
-      Safety
-    </a>
+    <button class="tab-item mls-tools" type="button" id="mlsToolsButton" aria-label="MLS Tools" aria-haspopup="dialog" aria-controls="mlsToolsSheet" aria-expanded="false" title="MLS Tools">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      MLS Tools
+    </button>
   </div>
 </nav>
+
+<dialog class="mls-sheet" id="mlsToolsSheet" aria-labelledby="mlsToolsTitle">
+  <div class="mls-handle" aria-hidden="true"></div>
+  <div class="mls-sheet-head">
+    <div class="mls-sheet-heading">
+      <h2 id="mlsToolsTitle">MLS Tools</h2>
+      <p>Regional operations &amp; safety reporting</p>
+    </div>
+    <button class="mls-sheet-close" id="closeMlsTools" type="button" aria-label="Close MLS Tools" autofocus>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="mls-sheet-links">
+    <a class="mls-sheet-link" href="https://mls-forward.com/south-central" target="_blank" rel="noopener noreferrer" aria-label="South Central — open in a new tab">
+      <div class="mls-sheet-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+      <div class="mls-sheet-text"><strong>South Central</strong><span>Regional operations portal</span></div>
+      <div class="mls-sheet-arrow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></div>
+    </a>
+    <a class="mls-sheet-link safety" href="https://mls-forward.com/safety/violation.html" target="_blank" rel="noopener noreferrer" aria-label="Safety Violation — open in a new tab">
+      <div class="mls-sheet-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11-4.5-1.7-8-6-8-11V5l8-3z"/><path d="M12 8v5M12 16h.01"/></svg></div>
+      <div class="mls-sheet-text"><strong>Safety Violation</strong><span>Access the Safety Program</span></div>
+      <div class="mls-sheet-arrow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></div>
+    </a>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  const launcher = document.getElementById('mlsToolsButton');
+  const dialog = document.getElementById('mlsToolsSheet');
+  const close = document.getElementById('closeMlsTools');
+  launcher.addEventListener('click', function(){
+    if (dialog.open) return;
+    dialog.showModal();
+    launcher.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('mls-sheet-open');
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', function(){
+    launcher.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('mls-sheet-open');
+    launcher.focus({preventScroll:true});
+  });
+  dialog.addEventListener('click', function(event){
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  });
+  dialog.querySelectorAll('.mls-sheet-link').forEach(link =>
+    link.addEventListener('click', () => dialog.close())
+  );
+})();
+</script>
+
 
 <script>
 /* ---------- Greeting ---------- */
@@ -726,3 +831,4 @@ setInterval(loadFlights, 5*60*1000);
 
 </body>
 </html>
+
